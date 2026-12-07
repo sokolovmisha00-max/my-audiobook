@@ -1,61 +1,65 @@
 {
   "albums": [
     {
-      "id": "album_1",
+      "id": "album1",
       "title": "Первый снег",
-      "description": "Начало пути. Порт. Бой на рейде.",
+      "description": "Начало пути. Трагедия, бой, первое чудо.",
+      "cover": "music/album1.jpg",
       "tracks": [
-        {"id": "track_01", "title": "Последний бой", "file": "music/01_last_battle.mp3", "duration": "5:28", "scene": "Глава 2. Бой на рейде"},
-        {"id": "track_02", "title": "Море", "file": "music/02_sea.mp3", "duration": "6:21", "scene": "Глава 4. Шторм"},
-        {"id": "track_03", "title": "Letter Of Mother", "file": "music/03_letter_of_mother.mp3", "duration": "3:04", "scene": "Глава 7. Дневник"},
-        {"id": "track_04", "title": "Тебе", "file": "music/04_to_you.mp3", "duration": "3:41", "scene": "Глава 7. Боцман за пианино"},
-        {"id": "track_05", "title": "Walking In The Snow", "file": "music/05_walking_in_snow.mp3", "duration": "4:57", "scene": "Глава 6. Путь по снегу"},
-        {"id": "track_06", "title": "Descent Is A Rise", "file": "music/06_descent_is_a_rise.mp3", "duration": "5:21", "scene": "Глава 6. Восхождение на маяк"},
-        {"id": "track_07", "title": "I've Changed", "file": "music/07_ive_changed.mp3", "duration": "4:12", "scene": "Глава 8. Герой берёт командование"},
-        {"id": "track_08", "title": "Juice", "file": "music/08_juice.mp3", "duration": "3:32", "scene": "Глава 5. Погоня через рифы"},
-        {"id": "track_09", "title": "Collapse Of Failures", "file": "music/09_collapse_of_failures.mp3", "duration": "2:54", "scene": "Глава 8. Раскрытие предательства"},
-        {"id": "track_10", "title": "Phantom In The Forest", "file": "music/10_phantom_in_forest.mp3", "duration": "2:56", "scene": "Глава 7. Подвалы станции"},
-        {"id": "track_11", "title": "Прощай", "file": "music/11_farewell.mp3", "duration": "5:16", "scene": "Глава 8. Смерть штурмана"}
+        {"id": "track1", "title": "Последний бой", "file": "music/album1/01_posledniy_boy.mp3"},
+        {"id": "track2", "title": "Море", "file": "music/album1/02_more.mp3"},
+        {"id": "track3", "title": "Letter Of Mother", "file": "music/album1/03_letter_of_mother.mp3"},
+        {"id": "track4", "title": "Тебе", "file": "music/album1/04_tebe.mp3"},
+        {"id": "track5", "title": "Walking In The Snow For...", "file": "music/album1/05_walking_in_the_snow.mp3"},
+        {"id": "track6", "title": "Descent Is A Rise", "file": "music/album1/06_descent_is_a_rise.mp3"},
+        {"id": "track7", "title": "I've Changed", "file": "music/album1/07_ive_changed.mp3"},
+        {"id": "track8", "title": "Juice", "file": "music/album1/08_juice.mp3"},
+        {"id": "track9", "title": "Collapse Of Failures", "file": "music/album1/09_collapse_of_failures.mp3"},
+        {"id": "track10", "title": "Phantom In The Forest", "file": "music/album1/10_phantom_in_the_forest.mp3"},
+        {"id": "track11", "title": "Прощай (памяти прозо...)", "file": "music/album1/11_proschay.mp3"}
       ]
     },
     {
-      "id": "album_2",
+      "id": "album2",
       "title": "Второй ЕР",
-      "description": "Потеря. Принятие. Катарсис.",
+      "description": "Потеря и принятие. Тихие моменты.",
+      "cover": "music/album2.jpg",
       "tracks": [
-        {"id": "track_12", "title": "Колыбельная", "file": "music/12_lullaby.mp3", "duration": "2:41", "scene": "Эпилог"},
-        {"id": "track_13", "title": "Расставание", "file": "music/13_parting.mp3", "duration": "2:53", "scene": "Глава 4. Сон"},
-        {"id": "track_14", "title": "Тоска", "file": "music/14_longing.mp3", "duration": "3:20", "scene": "Глава 7. Флешбэк штурмана"},
-        {"id": "track_15", "title": "Посмотри на небо", "file": "music/15_look_at_sky.mp3", "duration": "2:59", "scene": "Глава 3. Тихая ночь"},
-        {"id": "track_16", "title": "Отпускаю", "file": "music/16_letting_go.mp3", "duration": "5:42", "scene": "Глава 9. Катарсис"},
-        {"id": "track_17", "title": "Я счастлив", "file": "music/17_im_happy.mp3", "duration": "2:21", "scene": "Глава 10. Финал"}
+        {"id": "track12", "title": "Колыбельная", "file": "music/album2/01_kolybelnaya.mp3"},
+        {"id": "track13", "title": "Расставание", "file": "music/album2/02_rasstavanie.mp3"},
+        {"id": "track14", "title": "Тоска", "file": "music/album2/03_toska.mp3"},
+        {"id": "track15", "title": "Посмотри на небо", "file": "music/album2/04_posmotri_na_nebo.mp3"},
+        {"id": "track16", "title": "Отпускаю", "file": "music/album2/05_otpuskayu.mp3"},
+        {"id": "track17", "title": "Я счастлив", "file": "music/album2/06_ya_schastliv.mp3"}
       ]
     },
     {
-      "id": "album_3",
+      "id": "album3",
       "title": "Снежный путь",
-      "description": "Дорога. Предательство. Надежда.",
+      "description": "Дорога и предательство.",
+      "cover": "music/album3.jpg",
       "tracks": [
-        {"id": "track_18", "title": "Снежный путь", "file": "music/18_snowy_path.mp3", "duration": "2:13", "scene": "Пролог"},
-        {"id": "track_19", "title": "Прошлое в окне", "file": "music/19_past_in_window.mp3", "duration": "2:55", "scene": "Пролог"},
-        {"id": "track_20", "title": "Главный Герой", "file": "music/20_main_hero.mp3", "duration": "2:29", "scene": "Глава 1. Вербовка"},
-        {"id": "track_21", "title": "Попутный ветер", "file": "music/21_tailwind.mp3", "duration": "2:57", "scene": "Глава 3. Капитан"},
-        {"id": "track_22", "title": "Огни Ночного Нижнего", "file": "music/22_lights_of_nizhny.mp3", "duration": "3:29", "scene": "Глава 1. Ночной порт"},
-        {"id": "track_23", "title": "Dont Forget the Past", "file": "music/23_dont_forget_past.mp3", "duration": "4:19", "scene": "Пролог"},
-        {"id": "track_24", "title": "Новогодний рейс", "file": "music/24_new_year_voyage.mp3", "duration": "2:28", "scene": "Глава 5. Праздник в море"},
-        {"id": "track_25", "title": "Пошёл ко дну", "file": "music/25_went_to_bottom.mp3", "duration": "3:38", "scene": "Глава 9. Шторм-финал"}
+        {"id": "track18", "title": "Снежный путь", "file": "music/album3/01_snezhnyy_put.mp3"},
+        {"id": "track19", "title": "Прошлое в окне", "file": "music/album3/02_proshloe_v_okne.mp3"},
+        {"id": "track20", "title": "Главный Герой", "file": "music/album3/03_glavnyy_geroy.mp3"},
+        {"id": "track21", "title": "Попутный ветер", "file": "music/album3/04_poputnyy_veter.mp3"},
+        {"id": "track22", "title": "Огни Ночного Нижнего", "file": "music/album3/05_ogni_nochnogo_nizhnego.mp3"},
+        {"id": "track23", "title": "Dont Forget the Past", "file": "music/album3/06_dont_forget_the_past.mp3"},
+        {"id": "track24", "title": "Новогодний рейс", "file": "music/album3/07_novogodniy_reys.mp3"},
+        {"id": "track25", "title": "Пошёл ко дну", "file": "music/album3/08_poshel_ko_dnu.mp3"}
       ]
     },
     {
-      "id": "album_4",
+      "id": "album4",
       "title": "Горы Алтая",
-      "description": "Тайна. Финал. Начало.",
+      "description": "Тайна и финал.",
+      "cover": "music/album4.jpg",
       "tracks": [
-        {"id": "track_26", "title": "Щенок в большом городе", "file": "music/26_puppy_in_city.mp3", "duration": "4:26", "scene": "Глава 7. Флешбэк картографа"},
-        {"id": "track_27", "title": "Горы Алтая", "file": "music/27_altai_mountains.mp3", "duration": "4:20", "scene": "Глава 6. Восхождение"},
-        {"id": "track_28", "title": "Одинокая балерина", "file": "music/28_lonely_ballerina.mp3", "duration": "4:50", "scene": "Глава 7. Тайна пианиста"},
-        {"id": "track_29", "title": "Ночь полнолуния", "file": "music/29_full_moon_night.mp3", "duration": "3:08", "scene": "Глава 7. Разделение"},
-        {"id": "track_30", "title": "Тайные легенды", "file": "music/30_secret_legends.mp3", "duration": "2:50", "scene": "Пролог. Расшифровка карты"}
+        {"id": "track26", "title": "Щенок в большом городе", "file": "music/album4/01_schenok_v_bolshom_gorode.mp3"},
+        {"id": "track27", "title": "Горы Алтая", "file": "music/album4/02_gory_altaya.mp3"},
+        {"id": "track28", "title": "Одинокая балерина", "file": "music/album4/03_odinokaya_balerina.mp3"},
+        {"id": "track29", "title": "Ночь полнолуния", "file": "music/album4/04_noch_polnoluniya.mp3"},
+        {"id": "track30", "title": "Тайные легенды", "file": "music/album4/05_taynye_legendy.mp3"}
       ]
     }
   ]

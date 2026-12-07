@@ -18,13 +18,13 @@ st.set_page_config(
 
 BASE_DIR = Path(__file__).parent
 AUDIO_DIR = BASE_DIR / "audio"
-CHARACTERS_PATH = BASE_DIR / "characters" / "characters.json"
-TRACKS_PATH = BASE_DIR / "music" / "tracks.json"
+CHARACTERS_PATH = BASE_DIR / "characters.json"
+TRACKS_PATH = BASE_DIR / "tracks.json"
 BOOK_INFO_PATH = BASE_DIR / "book_info.json"
 COVER_PATH = BASE_DIR / "cover.jpg"
 
 SPEED_OPTIONS = ["0.5x", "1.0x", "1.5x", "2.0x"]
-TEAM_IDS = {"mark", "boatswain", "navigator", "captain", "cartographer"}
+TEAM_IDS = {"mark", "bosman", "cartographer", "navigator", "captain"}
 PAST_IDS = {"pianist", "grandfather"}
 
 CHAPTERS = [
@@ -83,11 +83,13 @@ def load_characters() -> list[dict] | None:
     """Загружает персонажей. None = файла нет."""
     if not CHARACTERS_PATH.exists():
         return None
-    data = load_json(CHARACTERS_PATH, {})
-    if not isinstance(data, dict):
-        return []
-    chars = data.get("characters", [])
-    return chars if isinstance(chars, list) else []
+    data = load_json(CHARACTERS_PATH, [])
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict):
+        chars = data.get("characters", [])
+        return chars if isinstance(chars, list) else []
+    return []
 
 
 def load_tracks() -> list[dict] | None:
@@ -95,10 +97,12 @@ def load_tracks() -> list[dict] | None:
     if not TRACKS_PATH.exists():
         return None
     data = load_json(TRACKS_PATH, {})
-    if not isinstance(data, dict):
-        return []
-    albums = data.get("albums", [])
-    return albums if isinstance(albums, list) else []
+    if isinstance(data, dict):
+        albums = data.get("albums", [])
+        return albums if isinstance(albums, list) else []
+    if isinstance(data, list):
+        return data
+    return []
 
 
 def get_initials(name: str) -> str:
@@ -524,14 +528,15 @@ with tab_music:
             with st.expander(f"{album_title} — {album_desc}" if album_desc else album_title, expanded=False):
                 top_l, top_r = st.columns([1, 3], gap="medium")
                 with top_l:
-                    cover_path = BASE_DIR / "music" / f"{album_id}.jpg"
+                    cover_value = str(album.get("cover", "")).strip()
+                    cover_path = (BASE_DIR / cover_value) if cover_value else (BASE_DIR / "music" / f"{album_id}.jpg")
                     if cover_path.exists():
                         st.image(str(cover_path), use_container_width=True)
                     else:
                         st.markdown(
                             "<div class='small-muted'>Обложка альбома не найдена (ожидается music/"
-                            + escape(album_id)
-                            + ".jpg)</div>",
+                            + escape(str(cover_path.relative_to(BASE_DIR)))
+                            + ")</div>",
                             unsafe_allow_html=True,
                         )
                 with top_r:
