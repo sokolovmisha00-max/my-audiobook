@@ -1,35 +1,77 @@
-﻿import json
+﻿import base64
+import json
+import os
 from html import escape
 from pathlib import Path
 
 import streamlit as st
 import streamlit.components.v1 as components
+from PIL import Image  # noqa: F401 (импорт по требованию проекта)
 
 
 # --- Настройки страницы ---
 st.set_page_config(
-    page_title="Моя Аудиокнига",
-    page_icon="🎧",
-    layout="centered",
+    page_title="Последняя нота",
+    page_icon="⚓",
+    layout="wide",
 )
 
 BASE_DIR = Path(__file__).parent
 AUDIO_DIR = BASE_DIR / "audio"
 CHARACTERS_PATH = BASE_DIR / "characters" / "characters.json"
 TRACKS_PATH = BASE_DIR / "music" / "tracks.json"
+BOOK_INFO_PATH = BASE_DIR / "book_info.json"
+COVER_PATH = BASE_DIR / "cover.jpg"
+
 SPEED_OPTIONS = ["0.5x", "1.0x", "1.5x", "2.0x"]
 TEAM_IDS = {"mark", "boatswain", "navigator", "captain", "cartographer"}
 PAST_IDS = {"pianist", "grandfather"}
 
+CHAPTERS = [
+    {"title": "Пролог. Сундук", "file": "00_prolog.mp3"},
+    {"title": "Глава 1. Ночной порт", "file": "01_nochnoy_port.mp3"},
+    {"title": "Глава 2. Бой на рейде", "file": "02_boy_na_reyde.mp3"},
+    {"title": "Глава 3. Тихая ночь", "file": "03_tikhaya_noch.mp3"},
+    {"title": "Глава 4. Сон и шторм", "file": "04_son_i_shtorm.mp3"},
+    {"title": "Глава 5. Погоня и праздник", "file": "05_pogonya_i_prazdnik.mp3"},
+    {"title": "Глава 6. Остров-призрак", "file": "06_ostrov_prizrak.mp3"},
+    {"title": "Глава 7. Тайна и предательство", "file": "07_tayna_i_predatelstvo.mp3"},
+    {"title": "Глава 8. Раскрытие", "file": "08_raskrytie.mp3"},
+    {"title": "Глава 9. Шторм-финал", "file": "09_shtorm_final.mp3"},
+    {"title": "Глава 10. Лагуна", "file": "10_laguna.mp3"},
+    {"title": "Эпилог. Спи, моя река", "file": "11_epilog.mp3"},
+]
+
+
+def load_json(path: Path, default):
+    """Безопасно читает JSON. При ошибке возвращает default."""
+    try:
+        if not path.exists():
+            return default
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return default
+
+
+def load_book_info() -> dict:
+    data = load_json(BOOK_INFO_PATH, {})
+    return data if isinstance(data, dict) else {}
+
 
 def load_audio_files(audio_dir: Path) -> list[Path]:
     """Возвращает список MP3-файлов из папки, отсортированный по имени."""
-    if not audio_dir.exists():
-        audio_dir.mkdir(parents=True, exist_ok=True)
-    return sorted(
-        [p for p in audio_dir.iterdir() if p.is_file() and p.suffix.lower() == ".mp3"],
-        key=lambda p: p.name.lower(),
-    )
+    try:
+        if not audio_dir.exists():
+            audio_dir.mkdir(parents=True, exist_ok=True)
+    except Exception:
+        return []
+    try:
+        return sorted(
+            [p for p in audio_dir.iterdir() if p.is_file() and p.suffix.lower() == ".mp3"],
+            key=lambda p: p.name.lower(),
+        )
+    except Exception:
+        return []
 
 
 def format_title(path: Path) -> str:
@@ -37,32 +79,29 @@ def format_title(path: Path) -> str:
     return path.stem.replace("_", " ").replace("-", " ").strip()
 
 
-def load_characters(path: Path) -> list[dict] | None:
-    """Загружает персонажей из JSON. Возвращает None, если файла нет или формат неверный."""
-    if not path.exists():
+def load_characters() -> list[dict] | None:
+    """Загружает персонажей. None = файла нет."""
+    if not CHARACTERS_PATH.exists():
         return None
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    data = load_json(CHARACTERS_PATH, {})
+    if not isinstance(data, dict):
         return []
-    characters = data.get("characters", [])
-    return characters if isinstance(characters, list) else []
+    chars = data.get("characters", [])
+    return chars if isinstance(chars, list) else []
 
 
-def load_tracks(path: Path) -> list[dict] | None:
-    """Загружает альбомы/треки из JSON. Возвращает None, если файла нет."""
-    if not path.exists():
+def load_tracks() -> list[dict] | None:
+    """Загружает альбомы. None = файла нет."""
+    if not TRACKS_PATH.exists():
         return None
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    data = load_json(TRACKS_PATH, {})
+    if not isinstance(data, dict):
         return []
     albums = data.get("albums", [])
     return albums if isinstance(albums, list) else []
 
 
 def get_initials(name: str) -> str:
-    """Возвращает инициалы для заглушки."""
     parts = [p for p in name.strip().split() if p]
     if not parts:
         return "?"
@@ -71,58 +110,38 @@ def get_initials(name: str) -> str:
     return (parts[0][0] + parts[1][0]).upper()
 
 
-def make_placeholder_svg(name: str) -> str:
-    """Создаёт SVG-заглушку (серый квадрат с инициалами)."""
+def image_to_data_uri(path: Path) -> str | None:
+    """Кодирует изображение в data URI для вставки в HTML."""
+    try:
+        if not path.exists() or not path.is_file():
+            return None
+        mime = "image/jpeg"
+        suffix = path.suffix.lower()
+        if suffix == ".png":
+            mime = "image/png"
+        elif suffix == ".svg":
+            mime = "image/svg+xml"
+        elif suffix in (".jpg", ".jpeg"):
+            mime = "image/jpeg"
+        data = base64.b64encode(path.read_bytes()).decode("ascii")
+        return f"data:{mime};base64,{data}"
+    except Exception:
+        return None
+
+
+def placeholder_svg_data_uri(name: str, size: int = 400) -> str:
     initials = escape(get_initials(name))
-    label = escape(name)
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400" role="img" aria-label="{label}">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#6b7280"/>
-      <stop offset="100%" stop-color="#4b5563"/>
-    </linearGradient>
-  </defs>
-  <rect width="400" height="400" fill="url(#g)"/>
-  <circle cx="200" cy="170" r="62" fill="#9ca3af" opacity="0.35"/>
-  <text x="200" y="190" text-anchor="middle" font-family="Arial, sans-serif" font-size="72" fill="#f3f4f6" font-weight="700">{initials}</text>
-  <text x="200" y="320" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" fill="#e5e7eb">{label}</text>
+    svg = f"""<svg xmlns='http://www.w3.org/2000/svg' width='{size}' height='{size}' viewBox='0 0 400 400'>
+  <defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#4b5563'/><stop offset='100%' stop-color='#1f2937'/></linearGradient></defs>
+  <rect width='400' height='400' fill='url(#g)'/>
+  <circle cx='200' cy='185' r='70' fill='#9ca3af' opacity='0.22'/>
+  <text x='200' y='205' text-anchor='middle' font-family='Georgia,serif' font-size='76' fill='#f3f4f6' font-weight='700'>{initials}</text>
 </svg>"""
-
-
-def render_character_card(character: dict) -> None:
-    """Отрисовывает карточку персонажа."""
-    name = str(character.get("name", "Без имени"))
-    role = str(character.get("role", ""))
-    age = str(character.get("age", ""))
-    motivation = str(character.get("motivation", ""))
-    arc = str(character.get("arc", ""))
-    quote = str(character.get("quote", ""))
-    image_value = str(character.get("image", "")).strip()
-
-    image_path = (BASE_DIR / image_value) if image_value else None
-    if image_path and image_path.exists() and image_path.is_file():
-        st.image(str(image_path), width=200)
-    else:
-        st.image(make_placeholder_svg(name), width=200)
-
-    st.markdown(f"### {escape(name)}")
-    if role:
-        st.markdown(f"**{escape(role)}**")
-    if age:
-        st.markdown(f"**Возраст:** {escape(age)}")
-    if motivation:
-        st.markdown(f"*{escape(motivation)}*")
-    if arc:
-        st.markdown(escape(arc))
-    if quote:
-        st.markdown(
-            f"<p class='character-quote'>«{escape(quote)}»</p>",
-            unsafe_allow_html=True,
-        )
+    b64 = base64.b64encode(svg.encode("utf-8")).decode("ascii")
+    return f"data:image/svg+xml;base64,{b64}"
 
 
 def track_matches_search(track: dict, query: str) -> bool:
-    """Проверяет, подходит ли трек под поисковый запрос."""
     if not query:
         return True
     title = str(track.get("title", ""))
@@ -130,7 +149,6 @@ def track_matches_search(track: dict, query: str) -> bool:
 
 
 def resolve_track_path(track: dict) -> Path | None:
-    """Возвращает путь к файлу трека, если он задан."""
     file_value = str(track.get("file", "")).strip()
     if not file_value:
         return None
@@ -139,11 +157,14 @@ def resolve_track_path(track: dict) -> Path | None:
 
 # --- Боковая панель ---
 with st.sidebar:
+    st.markdown("## ⚓ Навигация")
+    st.caption("«Последняя нота» — аудиопроект")
+    st.divider()
     st.header("Настройки")
     speed_label = st.selectbox(
         "Скорость воспроизведения",
         options=SPEED_OPTIONS,
-        index=1,  # 1.0x по умолчанию
+        index=1,
         help="Скорость применяется к плеерам на странице.",
     )
     night_mode = st.checkbox("Ночной режим", value=False)
@@ -157,188 +178,252 @@ with st.sidebar:
 
 speed_value = float(speed_label.replace("x", ""))
 
-# --- Стили (ночной режим + мобильная адаптивность) ---
-night_css = """
-<style>
-    .stApp {
-        background-color: #121417;
-        color: #f2f2f2;
-    }
-    [data-testid="stSidebar"] {
-        background-color: #1a1e24;
-    }
-    [data-testid="stSidebar"] * {
-        color: #f2f2f2 !important;
-    }
-    .audiobook-card {
-        background: #1d222a;
-        border: 1px solid #333a45;
-    }
-    .audiobook-title {
-        color: #f5f5f5;
-    }
-    .audiobook-meta {
-        color: #c7c7c7;
-    }
-    .character-quote {
-        color: #b8bec7;
-    }
-    .track-scene {
-        color: #aeb6c2;
-    }
-    .track-title {
-        color: #f2f2f2;
-    }
-</style>
+# --- CSS ---
+NIGHT_EXTRA = """
+.stApp { background: radial-gradient(ellipse at top, #1a2230 0%, #0d1117 45%, #090c10 100%); color: #e8edf2; }
+[data-testid="stSidebar"] { background: linear-gradient(180deg, #141a22 0%, #10151c 100%); border-right: 1px solid rgba(212,175,55,0.12); }
 """ if night_mode else """
-<style>
-    .audiobook-card {
-        background: #ffffff;
-        border: 1px solid #e6e6e6;
-    }
-    .audiobook-title {
-        color: #1f1f1f;
-    }
-    .audiobook-meta {
-        color: #5c5c5c;
-    }
-    .character-quote {
-        color: #6b7280;
-    }
-    .track-scene {
-        color: #6b7280;
-    }
-    .track-title {
-        color: #1f1f1f;
-    }
-</style>
+.stApp { background: radial-gradient(ellipse at top, #eef3f7 0%, #dfe8ef 45%, #d5e0ea 100%); color: #1f2937; }
+[data-testid="stSidebar"] { background: linear-gradient(180deg, #f7f9fb 0%, #edf2f6 100%); border-right: 1px solid rgba(30,35,40,0.08); }
 """
 
-base_css = """
+st.markdown(
+    f"""
 <style>
-    .block-container {
-        padding-top: 2rem;
-        padding-bottom: 2rem;
-        max-width: 980px;
-    }
-    .audiobook-card {
-        border-radius: 14px;
-        padding: 14px 16px 10px 16px;
-        margin-bottom: 14px;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-    }
-    .audiobook-title {
-        font-size: 1.02rem;
-        font-weight: 700;
-        margin: 0 0 2px 0;
-        line-height: 1.35;
-        word-break: break-word;
-    }
-    .audiobook-meta {
-        font-size: 0.85rem;
-        margin: 0 0 8px 0;
-    }
-    /* Плеер не должен выходить за границы на мобильных */
-    div[data-testid="stAudio"],
-    div[data-testid="stAudio"] > div,
-    audio {
-        width: 100% !important;
-        max-width: 100% !important;
-        min-width: 0 !important;
-        display: block;
-    }
-    audio {
-        height: 40px;
-    }
-    /* Карточки персонажей */
-    .character-quote {
-        font-size: 0.95rem;
-        margin-top: 0.25rem;
-        margin-bottom: 0.5rem;
-    }
-    div[data-testid="stImage"] img {
-        border-radius: 10px;
-        object-fit: cover;
-        max-width: 100%;
-        height: auto;
-    }
-    /* Треки */
-    .track-title {
-        font-size: 0.98rem;
-        font-weight: 700;
-        margin: 0 0 2px 0;
-        line-height: 1.35;
-    }
-    .track-scene {
-        font-size: 0.84rem;
-        margin: 0 0 6px 0;
-        line-height: 1.4;
-    }
-    @media (max-width: 640px) {
-        .block-container {
-            padding-left: 0.8rem;
-            padding-right: 0.8rem;
-        }
-        .audiobook-card {
-            padding: 12px 12px 8px 12px;
-        }
-        .audiobook-title {
-            font-size: 0.98rem;
-        }
-    }
+{NIGHT_EXTRA}
+html, body, [class*="css"] {{
+  font-family: "Manrope", "Segoe UI", sans-serif;
+}}
+h1, h2, h3, .hero-title, .serif {{
+  font-family: Georgia, "Times New Roman", serif !important;
+  letter-spacing: 0.01em;
+}}
+.block-container {{
+  max-width: 1280px;
+  padding-top: 1.2rem;
+  padding-bottom: 2.5rem;
+}}
+button[data-baseweb="tab"] {{
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+}}
+.hero-kicker {{
+  color: #d4af37;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}}
+.hero-title {{
+  font-size: clamp(2rem, 4vw, 3.4rem) !important;
+  line-height: 1.06;
+  margin: 0 0 10px 0;
+  color: {"#f4efe6" if night_mode else "#18212b"};
+}}
+.hero-subtitle {{
+  color: {"#c8d3dd" if night_mode else "#52606d"};
+  font-size: 1.06rem;
+  margin-bottom: 18px;
+  line-height: 1.7;
+}}
+.meta-row {{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin: 0 0 18px 0;
+}}
+.meta-pill {{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: {"rgba(212,175,55,0.08)" if night_mode else "rgba(30,35,40,0.05)"};
+  border: 1px solid {"rgba(212,175,55,0.18)" if night_mode else "rgba(30,35,40,0.08)"};
+  color: {"#e7dcc2" if night_mode else "#334155"};
+  font-size: 0.9rem;
+}}
+.annotation-box {{
+  background: {"linear-gradient(180deg, rgba(30,35,40,0.88) 0%, rgba(20,24,29,0.94) 100%)" if night_mode else "linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(246,248,250,0.96) 100%)"};
+  border: 1px solid {"rgba(212,175,55,0.16)" if night_mode else "rgba(30,35,40,0.08)"};
+  border-radius: 16px;
+  padding: 22px 22px;
+  color: {"#e3e7eb" if night_mode else "#334155"};
+  line-height: 1.85;
+  box-shadow: 0 14px 36px rgba(0,0,0,{ "0.28" if night_mode else "0.08"});
+}}
+.annotation-label {{
+  color: #d4af37;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}}
+.cover-placeholder {{
+  background: linear-gradient(180deg, #24303d 0%, #161d26 100%);
+  border-radius: 18px;
+  min-height: 460px;
+  display:flex; align-items:center; justify-content:center; flex-direction:column;
+  border:1px solid rgba(212,175,55,0.22);
+  box-shadow: 0 18px 40px rgba(0,0,0,0.32);
+  position: relative; overflow: hidden;
+}}
+.cover-placeholder:before {{
+  content:""; position:absolute; inset:0;
+  background: radial-gradient(circle at 50% 30%, rgba(212,175,55,0.12), transparent 45%);
+}}
+.cover-anchor {{ font-size: 92px; line-height: 1; filter: drop-shadow(0 8px 18px rgba(0,0,0,0.35)); }}
+.cover-title {{ color:#f3e7c3; font-family:Georgia,serif; font-size:30px; margin-top:14px; text-align:center; padding:0 16px; }}
+.cover-sub {{ color:#aeb8c2; margin-top:10px; font-size:14px; text-align:center; padding:0 20px; }}
+.section-title {{
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.8rem;
+  color: {"#f0e6d2" if night_mode else "#1f2a36"};
+  margin: 0.2rem 0 0.2rem 0;
+}}
+.section-sub {{
+  color: {"#aab6c2" if night_mode else "#64748b"};
+  margin-bottom: 1rem;
+}}
+.chapter-status {{
+  display:inline-block; padding: 4px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 700;
+}}
+.status-ready {{ color: {"#d7f5df" if night_mode else "#166534"}; background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.22); }}
+.status-wip {{ color: {"#eadcae" if night_mode else "#7a5b1a"}; background: rgba(212,175,55,0.10); border: 1px solid rgba(212,175,55,0.22); }}
+div[data-testid="stAudio"], div[data-testid="stAudio"] > div, audio {{
+  width: 100% !important; max-width: 100% !important; min-width: 0 !important;
+}}
+audio {{ height: 42px; border-radius: 8px; }}
+.character-card {{
+  max-width: 400px; margin: 0 auto 20px auto;
+  background: linear-gradient(180deg, #232a31 0%, #1a1f25 100%);
+  color: #E0E0E0; border-radius: 14px; padding: 22px 20px 18px 20px;
+  box-shadow: 0 16px 34px rgba(0,0,0,0.28);
+  border: 1px solid rgba(212,175,55,0.14);
+}}
+.character-card .char-image-wrap {{ display:flex; justify-content:center; margin-bottom:16px; }}
+.character-card .char-image {{
+  width: 168px; height: 168px; border-radius: 50%; object-fit: cover;
+  border: 3px solid rgba(212,175,55,0.35); box-shadow: 0 10px 22px rgba(0,0,0,0.32); background:#374151;
+}}
+.character-card .char-name {{
+  font-size: 24px; font-weight: 700; color: #F5EFE2; margin: 0 0 6px 0; text-align:center;
+  font-family: Georgia, "Times New Roman", serif;
+}}
+.character-card .char-role {{ font-size: 13px; color: #B7C3CF; margin: 0 0 8px 0; text-align:center; line-height:1.6; min-height: 40px; }}
+.character-card .char-age {{ font-size: 12px; color: #D6C7A1; margin: 0 0 12px 0; text-align:center; text-transform: uppercase; letter-spacing: 0.08em; }}
+.character-card .char-label {{ font-size: 11px; color: #D4AF37; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 4px; font-weight: 700; }}
+.character-card .char-motivation {{ font-size: 14px; color: #E6E8EA; font-style: italic; margin: 0 0 12px 0; line-height: 1.7; }}
+.character-card .char-arc {{ font-size: 14px; color: #D5DADF; margin: 0 0 14px 0; line-height: 1.7; }}
+.character-card .char-quote {{
+  font-size: 14px; color: #D4AF37; font-style: italic; margin: 0; line-height: 1.7; text-align:center;
+  border-top: 1px solid rgba(212,175,55,0.18); padding-top: 12px;
+}}
+.album-cover {{ width: 100%; max-width: 240px; border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08); }}
+.track-title {{ font-family: Georgia, "Times New Roman", serif; font-size: 1.02rem; color: {"#f0e6d2" if night_mode else "#1f2a36"}; margin-bottom: 2px; }}
+.track-scene {{ font-size: 0.84rem; color: {"#aeb8c4" if night_mode else "#6b7280"}; margin: 0 0 8px 0; }}
+.small-muted {{ color: {"#aab6c2" if night_mode else "#6b7280"}; font-size: 0.92rem; }}
+@media (max-width: 768px) {{
+  .block-container {{ padding-left: 0.8rem; padding-right: 0.8rem; }}
+  .character-card {{ max-width: 100%; }}
+  .hero-title {{ font-size: 2rem !important; }}
+  .cover-placeholder {{ min-height: 340px; }}
+}}
 </style>
-"""
-
-st.markdown(base_css, unsafe_allow_html=True)
-st.markdown(night_css, unsafe_allow_html=True)
-
-# --- Заголовок ---
-st.title("🎧 Моя Аудиокнига")
-st.write(
-    "Слушайте главы, знакомьтесь с персонажами и включайте саундтрек истории."
+""",
+    unsafe_allow_html=True,
 )
+# --- Шапка ---
+book = load_book_info()
+book_title = str(book.get("title", "Последняя нота"))
+book_subtitle = str(book.get("subtitle", "Аудио-приключение на краю света"))
+book_author = str(book.get("author", "Михаил Соколов"))
+book_annotation = str(book.get("annotation", ""))
+book_genre = str(book.get("genre", ""))
+book_status = str(book.get("status", ""))
 
-tab_audio, tab_characters, tab_music = st.tabs(["🎧 Аудиокнига", "👥 Персонажи", "🎵 Музыка"])
+st.title("⚓ Последняя нота")
+st.caption("Профессиональная страница аудиокниги: главы, персонажи и саундтрек")
+
+tab_audio, tab_characters, tab_music = st.tabs(["📖 Аудиокнига", "👥 Персонажи", "🎵 Музыка"])
 
 # --- Вкладка: Аудиокнига ---
 with tab_audio:
-    st.subheader("Аудиокнига")
-    st.write(
-        "Добавьте MP3-файлы в папку `audio/`, и они появятся на этой странице."
-    )
+    left, right = st.columns([1, 2], gap="large")
 
-    audio_files = load_audio_files(AUDIO_DIR)
-
-    if not audio_files:
-        st.warning("В папке 'audio' пока нет файлов. Добавь .mp3, чтобы они появились здесь.")
-        st.info("Подсказка: назовите файлы, например, `01_Вступление.mp3`, `02_Глава_1.mp3`.")
-    else:
-        st.caption(f"Найдено файлов: {len(audio_files)}")
-
-        for index, audio_path in enumerate(audio_files, start=1):
-            title = format_title(audio_path)
+    with left:
+        if COVER_PATH.exists():
+            st.image(str(COVER_PATH), use_container_width=True)
+        else:
             st.markdown(
                 f"""
-                <div class="audiobook-card">
-                    <p class="audiobook-title">{index}. {escape(title)}</p>
-                    <p class="audiobook-meta">{escape(audio_path.name)}</p>
+                <div class="cover-placeholder">
+                  <div class="cover-anchor">⚓</div>
+                  <div class="cover-title">{escape(book_title)}</div>
+                  <div class="cover-sub">Обложка появится здесь, когда вы добавите <code>cover.jpg</code></div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
 
-            try:
-                audio_bytes = audio_path.read_bytes()
-                st.audio(audio_bytes, format="audio/mp3")
-            except OSError:
-                st.error(f"Не удалось прочитать файл: {audio_path.name}")
+    with right:
+        st.markdown('<div class="hero-kicker">Аудиокнига • Морская история</div>', unsafe_allow_html=True)
+        st.markdown(f"<h1 class='hero-title'>{escape(book_title)}</h1>", unsafe_allow_html=True)
+        st.markdown(f"<div class='hero-subtitle'>{escape(book_subtitle)}</div>", unsafe_allow_html=True)
+        st.markdown(
+            f"""
+            <div class="meta-row">
+              <span class="meta-pill">✍️ Автор: {escape(book_author)}</span>
+              <span class="meta-pill">🏷️ {escape(book_genre)}</span>
+              <span class="meta-pill">📌 {escape(book_status)}</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            f"""
+            <div class="annotation-box">
+              <div class="annotation-label">Аннотация</div>
+              {escape(book_annotation)}
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        st.divider()
+
+    st.markdown('<div class="section-title">Оглавление</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-sub">Доступные главы можно слушать прямо на странице. Остальные — в работе.</div>', unsafe_allow_html=True)
+
+    for chapter in CHAPTERS:
+        chapter_title = chapter["title"]
+        audio_path = AUDIO_DIR / chapter["file"]
+        with st.container():
+            c1, c2 = st.columns([2, 3], gap="medium")
+            with c1:
+                st.markdown(f"**{escape(chapter_title)}**")
+                if audio_path.exists():
+                    st.markdown("<span class='chapter-status status-ready'>Аудио доступно</span>", unsafe_allow_html=True)
+                else:
+                    st.markdown("<span class='chapter-status status-wip'>В работе</span>", unsafe_allow_html=True)
+            with c2:
+                if audio_path.exists():
+                    try:
+                        st.audio(audio_path.read_bytes(), format="audio/mp3")
+                    except Exception:
+                        st.warning("Не удалось загрузить аудио.")
+                else:
+                    st.write("В работе")
+            st.divider()
 
 # --- Вкладка: Персонажи ---
 with tab_characters:
-    st.subheader("Персонажи")
-    st.write("Карточки героев истории.")
+    st.markdown('<div class="section-title">Персонажи</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-sub">Команда экспедиции и люди из прошлого, чьи голоса звучат в истории.</div>', unsafe_allow_html=True)
 
-    characters = load_characters(CHARACTERS_PATH)
+    characters = load_characters()
     if characters is None:
         st.error("Файл с персонажами не найден.")
     elif not characters:
@@ -360,23 +445,47 @@ with tab_characters:
         if not filtered:
             st.info("По выбранному фильтру персонажей нет.")
         else:
-            cards_container = st.container()
-            with cards_container:
-                cols_per_row = 2
-                for i in range(0, len(filtered), cols_per_row):
-                    row = filtered[i:i + cols_per_row]
-                    cols = st.columns(cols_per_row, gap="large")
-                    for col, character in zip(cols, row):
-                        with col:
-                            with st.container(border=True):
-                                render_character_card(character)
+            cols_per_row = 3
+            for i in range(0, len(filtered), cols_per_row):
+                row = filtered[i:i + cols_per_row]
+                cols = st.columns(cols_per_row, gap="large")
+                for col, character in zip(cols, row):
+                    with col:
+                        name = str(character.get("name", "Без имени"))
+                        role = str(character.get("role", ""))
+                        age = str(character.get("age", ""))
+                        motivation = str(character.get("motivation", ""))
+                        arc = str(character.get("arc", ""))
+                        quote = str(character.get("quote", ""))
+                        image_value = str(character.get("image", "")).strip()
+                        image_path = (BASE_DIR / image_value) if image_value else None
+                        img_src = image_to_data_uri(image_path) if image_path else None
+                        if not img_src:
+                            img_src = placeholder_svg_data_uri(name)
+
+                        card_html = f"""
+<div class="character-card">
+  <div class="char-image-wrap">
+    <img class="char-image" src="{img_src}" alt="{escape(name)}" />
+  </div>
+  <div class="char-name">{escape(name)}</div>
+  <div class="char-role">{escape(role)}</div>
+  <div class="char-age">{escape(age)}</div>
+  <div class="char-label">Мотивация</div>
+  <div class="char-motivation">{escape(motivation)}</div>
+  <div class="char-label">Арка</div>
+  <div class="char-arc">{escape(arc)}</div>
+  <div class="char-quote">«{escape(quote)}»</div>
+</div>
+"""
+                        st.markdown(card_html, unsafe_allow_html=True)
 
 # --- Вкладка: Музыка ---
 with tab_music:
-    st.subheader("Саундтрек")
-    st.write("Музыка по альбомам и сценам.")
+    st.markdown('<div class="section-title">Саундтрек</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-sub">Альбомы и треки, сопровождающие сцены книги.</div>', unsafe_allow_html=True)
 
-    albums = load_tracks(TRACKS_PATH)
+    albums = load_tracks()
     if albums is None:
         st.error("Файл с треками не найден.")
     elif not albums:
@@ -384,19 +493,18 @@ with tab_music:
     else:
         only_available = st.checkbox("Показывать только доступные треки", value=False)
         query = track_search.strip()
-
         if query:
             st.caption(f"Поиск по трекам: «{query}»")
 
         visible_albums = 0
         for album in albums:
+            album_id = str(album.get("id", "")).strip()
             album_title = str(album.get("title", "Альбом"))
             album_desc = str(album.get("description", ""))
             tracks = album.get("tracks", [])
             if not isinstance(tracks, list):
                 tracks = []
 
-            # Фильтрация треков по поиску и доступности
             filtered_tracks = []
             for track in tracks:
                 if not isinstance(track, dict):
@@ -413,41 +521,46 @@ with tab_music:
                 continue
 
             visible_albums += 1
-            expander_label = f"{album_title} — {album_desc}" if album_desc else album_title
-            with st.expander(expander_label, expanded=False):
-                tracks_container = st.container()
-                with tracks_container:
-                    for track, track_path, exists in filtered_tracks:
-                        title = str(track.get("title", "Без названия"))
-                        duration = str(track.get("duration", "")).strip()
-                        scene = str(track.get("scene", "")).strip()
-
-                        # Название и длительность в одну строку
-                        title_line = f"{escape(title)}"
-                        if duration:
-                            title_line += f" <span style='opacity:0.75; font-weight:500;'>· {escape(duration)}</span>"
+            with st.expander(f"{album_title} — {album_desc}" if album_desc else album_title, expanded=False):
+                top_l, top_r = st.columns([1, 3], gap="medium")
+                with top_l:
+                    cover_path = BASE_DIR / "music" / f"{album_id}.jpg"
+                    if cover_path.exists():
+                        st.image(str(cover_path), use_container_width=True)
+                    else:
                         st.markdown(
-                            f"<p class='track-title'>{title_line}</p>",
+                            "<div class='small-muted'>Обложка альбома не найдена (ожидается music/"
+                            + escape(album_id)
+                            + ".jpg)</div>",
                             unsafe_allow_html=True,
                         )
+                with top_r:
+                    st.markdown(f"**{escape(album_title)}**")
+                    if album_desc:
+                        st.markdown(f"<div class='small-muted'>{escape(album_desc)}</div>", unsafe_allow_html=True)
 
-                        # Сцена (серым, мелким шрифтом)
-                        if scene:
-                            st.markdown(
-                                f"<p class='track-scene'>{escape(scene)}</p>",
-                                unsafe_allow_html=True,
-                            )
+                st.divider()
+                for track, track_path, exists in filtered_tracks:
+                    title = str(track.get("title", "Без названия"))
+                    duration = str(track.get("duration", "")).strip()
+                    scene = str(track.get("scene", "")).strip()
 
-                        # Плеер или сообщение об отсутствии файла
+                    st.markdown(f"**{escape(title)}**" + (f"  ·  {escape(duration)}" if duration else ""))
+                    if scene:
+                        st.markdown(f"<div class='track-scene'>{escape(scene)}</div>", unsafe_allow_html=True)
+
+                    player_box = st.container()
+                    with player_box:
+                        st.markdown("<div style='max-width:600px'>", unsafe_allow_html=True)
                         if exists and track_path is not None:
                             try:
                                 st.audio(track_path.read_bytes(), format="audio/mp3")
-                            except OSError:
+                            except Exception:
                                 st.warning("Файл не найден")
                         else:
                             st.warning("Файл не найден")
-
-                        st.divider()
+                        st.markdown("</div>", unsafe_allow_html=True)
+                    st.divider()
 
         if visible_albums == 0:
             if query:
@@ -456,7 +569,6 @@ with tab_music:
                 st.info("Нет треков для отображения.")
 
 # --- Применение выбранной скорости к audio-элементам ---
-# Небольшой JS: Streamlit рендерит <audio> на странице; меняем playbackRate.
 components.html(
     f"""
     <script>
@@ -467,19 +579,14 @@ components.html(
                 const doc = window.parent.document;
                 const audios = doc.querySelectorAll('audio');
                 audios.forEach((a) => {{
-                    if (a.playbackRate !== rate) {{
-                        a.playbackRate = rate;
-                    }}
-                    // Сохраняем скорость при смене источника/перезагрузке плеера
+                    if (a.playbackRate !== rate) a.playbackRate = rate;
                     if (!a.__rateBound) {{
                         a.__rateBound = true;
                         a.addEventListener('loadedmetadata', () => {{ a.playbackRate = rate; }});
                         a.addEventListener('play', () => {{ a.playbackRate = rate; }});
                     }}
                 }});
-            }} catch (e) {{
-                // Безопасно игнорируем, если доступ к родительскому документу ограничен
-            }}
+            }} catch (e) {{}}
         }}
         applyRate();
         setTimeout(applyRate, 300);
@@ -490,3 +597,5 @@ components.html(
     """,
     height=0,
 )
+
+
