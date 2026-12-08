@@ -207,12 +207,46 @@ h1, h2, h3, .hero-title, .serif {{
   padding-top: 1.2rem;
   padding-bottom: 2.5rem;
 }}
+/* Base text contrast (Streamlit often overrides colors in widgets) */
+.stApp, .stApp p, .stApp li, .stApp label, .stApp span {{
+  color: {"#e8edf2" if night_mode else "#1f2937"};
+}}
+[data-testid="stMarkdownContainer"], [data-testid="stMarkdownContainer"] p,
+[data-testid="stMarkdownContainer"] li, [data-testid="stMarkdownContainer"] span {{
+  color: {"#e8edf2" if night_mode else "#1f2937"};
+}}
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] *,
+.stCaption, .stCaption p {{
+  color: {"#b7c4d1" if night_mode else "#4b5563"} !important;
+}}
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label,
+[data-testid="stWidgetLabel"] span {{
+  color: {"#e8edf2" if night_mode else "#1f2937"} !important;
+}}
+/* Tabs */
 button[data-baseweb="tab"] {{
   font-size: 0.95rem !important;
   font-weight: 600 !important;
+  color: {"#c9d5e1" if night_mode else "#475569"} !important;
+}}
+button[data-baseweb="tab"][aria-selected="true"] {{
+  color: {"#f4efe6" if night_mode else "#111827"} !important;
+}}
+button[data-baseweb="tab"] p {{ color: inherit !important; }}
+[data-baseweb="input"] input, [data-baseweb="select"] div, [data-baseweb="select"] span {{
+  color: {"#e8edf2" if night_mode else "#1f2937"} !important;
+}}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] span,
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] li,
+[data-testid="stSidebar"] label, [data-testid="stSidebar"] p {{
+  color: {"#e8edf2" if night_mode else "#1f2937"} !important;
+}}
+div[data-testid="stAlert"] p, div[data-testid="stAlert"] li, div[data-testid="stAlert"] span {{
+  color: {"#e8edf2" if night_mode else "#1f2937"} !important;
 }}
 .hero-kicker {{
-  color: #d4af37;
+  color: #d4af37 !important;
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.18em;
@@ -223,10 +257,10 @@ button[data-baseweb="tab"] {{
   font-size: clamp(2rem, 4vw, 3.4rem) !important;
   line-height: 1.06;
   margin: 0 0 10px 0;
-  color: {"#f4efe6" if night_mode else "#18212b"};
+  color: {"#f4efe6" if night_mode else "#18212b"} !important;
 }}
 .hero-subtitle {{
-  color: {"#c8d3dd" if night_mode else "#52606d"};
+  color: {"#d3dde7" if night_mode else "#475569"} !important;
   font-size: 1.06rem;
   margin-bottom: 18px;
   line-height: 1.7;
@@ -243,22 +277,23 @@ button[data-baseweb="tab"] {{
   gap: 8px;
   padding: 8px 12px;
   border-radius: 999px;
-  background: {"rgba(212,175,55,0.08)" if night_mode else "rgba(30,35,40,0.05)"};
-  border: 1px solid {"rgba(212,175,55,0.18)" if night_mode else "rgba(30,35,40,0.08)"};
-  color: {"#e7dcc2" if night_mode else "#334155"};
+  background: {"rgba(212,175,55,0.10)" if night_mode else "rgba(30,35,40,0.06)"};
+  border: 1px solid {"rgba(212,175,55,0.22)" if night_mode else "rgba(30,35,40,0.10)"};
+  color: {"#f0e6cf" if night_mode else "#1f2937"} !important;
   font-size: 0.9rem;
+  font-weight: 600;
 }}
 .annotation-box {{
-  background: {"linear-gradient(180deg, rgba(30,35,40,0.88) 0%, rgba(20,24,29,0.94) 100%)" if night_mode else "linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(246,248,250,0.96) 100%)"};
-  border: 1px solid {"rgba(212,175,55,0.16)" if night_mode else "rgba(30,35,40,0.08)"};
+  background: {"linear-gradient(180deg, rgba(30,35,40,0.92) 0%, rgba(20,24,29,0.96) 100%)" if night_mode else "linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(246,248,250,0.98) 100%)"};
+  border: 1px solid {"rgba(212,175,55,0.20)" if night_mode else "rgba(30,35,40,0.10)"};
   border-radius: 16px;
   padding: 22px 22px;
-  color: {"#e3e7eb" if night_mode else "#334155"};
+  color: {"#edf2f7" if night_mode else "#1f2937"} !important;
   line-height: 1.85;
   box-shadow: 0 14px 36px rgba(0,0,0,{ "0.28" if night_mode else "0.08"});
 }}
 .annotation-label {{
-  color: #d4af37;
+  color: #d4af37 !important;
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -279,24 +314,24 @@ button[data-baseweb="tab"] {{
   background: radial-gradient(circle at 50% 30%, rgba(212,175,55,0.12), transparent 45%);
 }}
 .cover-anchor {{ font-size: 92px; line-height: 1; filter: drop-shadow(0 8px 18px rgba(0,0,0,0.35)); }}
-.cover-title {{ color:#f3e7c3; font-family:Georgia,serif; font-size:30px; margin-top:14px; text-align:center; padding:0 16px; }}
-.cover-sub {{ color:#aeb8c2; margin-top:10px; font-size:14px; text-align:center; padding:0 20px; }}
+.cover-title {{ color:#f3e7c3 !important; font-family:Georgia,serif; font-size:30px; margin-top:14px; text-align:center; padding:0 16px; }}
+.cover-sub {{ color:#d7dde3 !important; margin-top:10px; font-size:14px; text-align:center; padding:0 20px; }}
 .section-title {{
   font-family: Georgia, "Times New Roman", serif;
   font-size: 1.8rem;
-  color: {"#f0e6d2" if night_mode else "#1f2a36"};
+  color: {"#f0e6d2" if night_mode else "#1f2a36"} !important;
   margin: 0.2rem 0 0.2rem 0;
 }}
 .section-sub {{
-  color: {"#aab6c2" if night_mode else "#64748b"};
+  color: {"#c2ced9" if night_mode else "#4b5563"} !important;
   margin-bottom: 1rem;
 }}
 .chapter-status {{
   display:inline-block; padding: 4px 10px; border-radius: 999px;
   font-size: 12px; font-weight: 700;
 }}
-.status-ready {{ color: {"#d7f5df" if night_mode else "#166534"}; background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.22); }}
-.status-wip {{ color: {"#eadcae" if night_mode else "#7a5b1a"}; background: rgba(212,175,55,0.10); border: 1px solid rgba(212,175,55,0.22); }}
+.status-ready {{ color: {"#dcfce7" if night_mode else "#166534"} !important; background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.28); }}
+.status-wip {{ color: {"#f5e7b2" if night_mode else "#7a5b1a"} !important; background: rgba(212,175,55,0.12); border: 1px solid rgba(212,175,55,0.28); }}
 div[data-testid="stAudio"], div[data-testid="stAudio"] > div, audio {{
   width: 100% !important; max-width: 100% !important; min-width: 0 !important;
 }}
@@ -304,7 +339,7 @@ audio {{ height: 42px; border-radius: 8px; }}
 .character-card {{
   max-width: 400px; margin: 0 auto 20px auto;
   background: linear-gradient(180deg, #232a31 0%, #1a1f25 100%);
-  color: #E0E0E0; border-radius: 14px; padding: 22px 20px 18px 20px;
+  color: #E8EDF2; border-radius: 14px; padding: 22px 20px 18px 20px;
   box-shadow: 0 16px 34px rgba(0,0,0,0.28);
   border: 1px solid rgba(212,175,55,0.14);
 }}
@@ -314,22 +349,22 @@ audio {{ height: 42px; border-radius: 8px; }}
   border: 3px solid rgba(212,175,55,0.35); box-shadow: 0 10px 22px rgba(0,0,0,0.32); background:#374151;
 }}
 .character-card .char-name {{
-  font-size: 24px; font-weight: 700; color: #F5EFE2; margin: 0 0 6px 0; text-align:center;
+  font-size: 24px; font-weight: 700; color: #F5EFE2 !important; margin: 0 0 6px 0; text-align:center;
   font-family: Georgia, "Times New Roman", serif;
 }}
-.character-card .char-role {{ font-size: 13px; color: #B7C3CF; margin: 0 0 8px 0; text-align:center; line-height:1.6; min-height: 40px; }}
-.character-card .char-age {{ font-size: 12px; color: #D6C7A1; margin: 0 0 12px 0; text-align:center; text-transform: uppercase; letter-spacing: 0.08em; }}
-.character-card .char-label {{ font-size: 11px; color: #D4AF37; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 4px; font-weight: 700; }}
-.character-card .char-motivation {{ font-size: 14px; color: #E6E8EA; font-style: italic; margin: 0 0 12px 0; line-height: 1.7; }}
-.character-card .char-arc {{ font-size: 14px; color: #D5DADF; margin: 0 0 14px 0; line-height: 1.7; }}
+.character-card .char-role {{ font-size: 13px; color: #D4DDE6 !important; margin: 0 0 8px 0; text-align:center; line-height:1.6; min-height: 40px; }}
+.character-card .char-age {{ font-size: 12px; color: #E4D6AE !important; margin: 0 0 12px 0; text-align:center; text-transform: uppercase; letter-spacing: 0.08em; }}
+.character-card .char-label {{ font-size: 11px; color: #E4C96A !important; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 4px; font-weight: 700; }}
+.character-card .char-motivation {{ font-size: 14px; color: #EDF2F7 !important; font-style: italic; margin: 0 0 12px 0; line-height: 1.7; }}
+.character-card .char-arc {{ font-size: 14px; color: #E2E8EE !important; margin: 0 0 14px 0; line-height: 1.7; }}
 .character-card .char-quote {{
-  font-size: 14px; color: #D4AF37; font-style: italic; margin: 0; line-height: 1.7; text-align:center;
+  font-size: 14px; color: #F0D97A !important; font-style: italic; margin: 0; line-height: 1.7; text-align:center;
   border-top: 1px solid rgba(212,175,55,0.18); padding-top: 12px;
 }}
 .album-cover {{ width: 100%; max-width: 240px; border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08); }}
-.track-title {{ font-family: Georgia, "Times New Roman", serif; font-size: 1.02rem; color: {"#f0e6d2" if night_mode else "#1f2a36"}; margin-bottom: 2px; }}
-.track-scene {{ font-size: 0.84rem; color: {"#aeb8c4" if night_mode else "#6b7280"}; margin: 0 0 8px 0; }}
-.small-muted {{ color: {"#aab6c2" if night_mode else "#6b7280"}; font-size: 0.92rem; }}
+.track-title {{ font-family: Georgia, "Times New Roman", serif; font-size: 1.02rem; color: {"#f0e6d2" if night_mode else "#1f2a36"} !important; margin-bottom: 2px; }}
+.track-scene {{ font-size: 0.84rem; color: {"#c5d1dc" if night_mode else "#4b5563"} !important; margin: 0 0 8px 0; }}
+.small-muted {{ color: {"#c2ced9" if night_mode else "#4b5563"} !important; font-size: 0.92rem; }}
 @media (max-width: 768px) {{
   .block-container {{ padding-left: 0.8rem; padding-right: 0.8rem; }}
   .character-card {{ max-width: 100%; }}
