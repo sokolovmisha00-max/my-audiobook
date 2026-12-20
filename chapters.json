@@ -1,0 +1,54 @@
+[
+  {
+    "title": "Пролог. Сундук",
+    "file": "00_prolog.mp3"
+  },
+  {
+    "title": "Глава 1. Ночной порт",
+    "file": "01_nochnoy_port.mp3"
+  },
+  {
+    "title": "Глава 2. Рейд",
+    "file": "02_reyd.mp3"
+  },
+  {
+    "title": "Глава 3. Тихая вахта",
+    "file": "03_tikhaya_vakhta.mp3"
+  },
+  {
+    "title": "Глава 4. Шторм",
+    "file": "04_shtorm.mp3"
+  },
+  {
+    "title": "Глава 5. Рифы",
+    "file": "05_rify.mp3"
+  },
+  {
+    "title": "Глава 6. Северный мыс",
+    "file": "06_severnyy_mys.mp3"
+  },
+  {
+    "title": "Глава 7. Станция",
+    "file": "07_stantsiya.mp3"
+  },
+  {
+    "title": "Глава 8. Дневник",
+    "file": "08_dnevnik.mp3"
+  },
+  {
+    "title": "Глава 9. Фальшь",
+    "file": "09_falsh.mp3"
+  },
+  {
+    "title": "Глава 10. Дно",
+    "file": "10_dno.mp3"
+  },
+  {
+    "title": "Глава 11. Берег",
+    "file": "11_bereg.mp3"
+  },
+  {
+    "title": "Эпилог. Штиль",
+    "file": "12_epilog_shtil.mp3"
+  }
+]

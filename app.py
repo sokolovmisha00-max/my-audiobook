@@ -21,26 +21,13 @@ AUDIO_DIR = BASE_DIR / "audio"
 CHARACTERS_PATH = BASE_DIR / "characters.json"
 TRACKS_PATH = BASE_DIR / "tracks.json"
 BOOK_INFO_PATH = BASE_DIR / "book_info.json"
+CHAPTERS_PATH = BASE_DIR / "chapters.json"
 COVER_PATH = BASE_DIR / "cover.jpg"
 
 SPEED_OPTIONS = ["0.5x", "1.0x", "1.5x", "2.0x"]
 TEAM_IDS = {"mark", "bosman", "cartographer", "navigator", "captain"}
 PAST_IDS = {"pianist", "grandfather"}
-
-CHAPTERS = [
-    {"title": "Пролог. Сундук", "file": "00_prolog.mp3"},
-    {"title": "Глава 1. Ночной порт", "file": "01_nochnoy_port.mp3"},
-    {"title": "Глава 2. Бой на рейде", "file": "02_boy_na_reyde.mp3"},
-    {"title": "Глава 3. Тихая ночь", "file": "03_tikhaya_noch.mp3"},
-    {"title": "Глава 4. Сон и шторм", "file": "04_son_i_shtorm.mp3"},
-    {"title": "Глава 5. Погоня и праздник", "file": "05_pogonya_i_prazdnik.mp3"},
-    {"title": "Глава 6. Остров-призрак", "file": "06_ostrov_prizrak.mp3"},
-    {"title": "Глава 7. Тайна и предательство", "file": "07_tayna_i_predatelstvo.mp3"},
-    {"title": "Глава 8. Раскрытие", "file": "08_raskrytie.mp3"},
-    {"title": "Глава 9. Шторм-финал", "file": "09_shtorm_final.mp3"},
-    {"title": "Глава 10. Лагуна", "file": "10_laguna.mp3"},
-    {"title": "Эпилог. Спи, моя река", "file": "11_epilog.mp3"},
-]
+COMPANY_IDS = {"company"}
 
 
 def load_json(path: Path, default):
@@ -56,6 +43,14 @@ def load_json(path: Path, default):
 def load_book_info() -> dict:
     data = load_json(BOOK_INFO_PATH, {})
     return data if isinstance(data, dict) else {}
+
+
+def load_chapters() -> list[dict]:
+    """Загружает оглавление из JSON; данные синхронизированы с сюжетным текстом."""
+    data = load_json(CHAPTERS_PATH, [])
+    if isinstance(data, dict):
+        data = data.get("chapters", [])
+    return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
 
 
 def load_audio_files(audio_dir: Path) -> list[Path]:
@@ -105,7 +100,10 @@ def load_tracks() -> list[dict] | None:
     return []
 
 
-def get_initials(name: str) -> str:
+def get_initials(name: str, override: str = "") -> str:
+    """Возвращает инициал. Для персонажей без имени используется подпись из JSON."""
+    if override.strip():
+        return override.strip()[:2]
     parts = [p for p in name.strip().split() if p]
     if not parts:
         return "?"
@@ -133,8 +131,8 @@ def image_to_data_uri(path: Path) -> str | None:
         return None
 
 
-def placeholder_svg_data_uri(name: str, size: int = 400) -> str:
-    initials = escape(get_initials(name))
+def placeholder_svg_data_uri(name: str, size: int = 400, initials_override: str = "") -> str:
+    initials = escape(get_initials(name, initials_override))
     svg = f"""<svg xmlns='http://www.w3.org/2000/svg' width='{size}' height='{size}' viewBox='0 0 400 400'>
   <defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#4b5563'/><stop offset='100%' stop-color='#1f2937'/></linearGradient></defs>
   <rect width='400' height='400' fill='url(#g)'/>
@@ -436,9 +434,9 @@ with tab_audio:
     st.markdown('<div class="section-title">Оглавление</div>', unsafe_allow_html=True)
     st.markdown('<div class="section-sub">Доступные главы можно слушать прямо на странице. Остальные — в работе.</div>', unsafe_allow_html=True)
 
-    for chapter in CHAPTERS:
-        chapter_title = chapter["title"]
-        audio_path = AUDIO_DIR / chapter["file"]
+    for chapter in load_chapters():
+        chapter_title = str(chapter.get("title", "Без названия"))
+        audio_path = AUDIO_DIR / str(chapter.get("file", ""))
         with st.container():
             c1, c2 = st.columns([2, 3], gap="medium")
             with c1:
@@ -469,8 +467,8 @@ with tab_characters:
         st.warning("Файл с персонажами найден, но список персонажей пуст или повреждён.")
     else:
         filter_value = st.selectbox(
-            "Фильтр по персонажам",
-            options=["Все", "Команда", "Прошлое"],
+            "Фильтр по ролям",
+            options=["Все персонажи", "Команда", "Прошлое", "Компания"],
             index=0,
         )
 
@@ -478,6 +476,8 @@ with tab_characters:
             filtered = [c for c in characters if str(c.get("id")) in TEAM_IDS]
         elif filter_value == "Прошлое":
             filtered = [c for c in characters if str(c.get("id")) in PAST_IDS]
+        elif filter_value == "Компания":
+            filtered = [c for c in characters if str(c.get("id")) in COMPANY_IDS]
         else:
             filtered = characters
 
@@ -495,13 +495,15 @@ with tab_characters:
                         age = str(character.get("age", ""))
                         motivation = str(character.get("motivation", ""))
                         arc = str(character.get("arc", ""))
-                        quote = str(character.get("quote", ""))
+                        quote = str(character.get("quote", "")).strip()
+                        initials = str(character.get("initials", "")).strip()
                         image_value = str(character.get("image", "")).strip()
                         image_path = (BASE_DIR / image_value) if image_value else None
                         img_src = image_to_data_uri(image_path) if image_path else None
                         if not img_src:
-                            img_src = placeholder_svg_data_uri(name)
+                            img_src = placeholder_svg_data_uri(name, initials_override=initials)
 
+                        quote_html = f'<div class="char-quote">«{escape(quote)}»</div>' if quote else ""
                         card_html = f"""
 <div class="character-card">
   <div class="char-image-wrap">
@@ -514,7 +516,7 @@ with tab_characters:
   <div class="char-motivation">{escape(motivation)}</div>
   <div class="char-label">Арка</div>
   <div class="char-arc">{escape(arc)}</div>
-  <div class="char-quote">«{escape(quote)}»</div>
+  {quote_html}
 </div>
 """
                         st.markdown(card_html, unsafe_allow_html=True)
@@ -525,6 +527,17 @@ with tab_music:
     st.markdown('<div class="section-sub">Альбомы и треки, сопровождающие сцены книги.</div>', unsafe_allow_html=True)
 
     albums = load_tracks()
+    tracks_data = load_json(TRACKS_PATH, {})
+    format_note = str(tracks_data.get("format", "")).strip() if isinstance(tracks_data, dict) else ""
+    if albums is not None:
+        total_tracks = sum(
+            len([t for t in album.get("tracks", []) if isinstance(t, dict)])
+            for album in albums
+            if isinstance(album, dict)
+        )
+        st.caption(f"Всего треков: {total_tracks}")
+    if format_note:
+        st.caption(format_note)
     if albums is None:
         st.error("Файл с треками не найден.")
     elif not albums:
@@ -588,6 +601,11 @@ with tab_music:
                     st.markdown(f"**{escape(title)}**" + (f"  ·  {escape(duration)}" if duration else ""))
                     if scene:
                         st.markdown(f"<div class='track-scene'>{escape(scene)}</div>", unsafe_allow_html=True)
+                    if track.get("click"):
+                        st.markdown(
+                            "<div class='small-muted'>Со щелчком · треснувший цилиндр</div>",
+                            unsafe_allow_html=True,
+                        )
 
                     player_box = st.container()
                     with player_box:
