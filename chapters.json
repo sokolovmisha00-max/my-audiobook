@@ -1,54 +1,67 @@
 [
   {
     "title": "Пролог. Сундук",
-    "file": "00_prolog.mp3"
+    "file": "00_prolog.mp3",
+    "status": "Готово"
   },
   {
     "title": "Глава 1. Ночной порт",
-    "file": "01_nochnoy_port.mp3"
+    "file": "01_nochnoy_port.mp3",
+    "status": "Готово"
   },
   {
     "title": "Глава 2. Рейд",
-    "file": "02_reyd.mp3"
+    "file": "02_reyd.mp3",
+    "status": "Готово"
   },
   {
     "title": "Глава 3. Тихая вахта",
-    "file": "03_tikhaya_vakhta.mp3"
+    "file": "03_tikhaya_vakhta.mp3",
+    "status": "Готово"
   },
   {
     "title": "Глава 4. Шторм",
-    "file": "04_shtorm.mp3"
+    "file": "04_shtorm.mp3",
+    "status": "Готово"
   },
   {
     "title": "Глава 5. Рифы",
-    "file": "05_rify.mp3"
+    "file": "05_rify.mp3",
+    "status": "Готово"
   },
   {
     "title": "Глава 6. Северный мыс",
-    "file": "06_severnyy_mys.mp3"
+    "file": "06_severnyy_mys.mp3",
+    "status": "В работе"
   },
   {
     "title": "Глава 7. Станция",
-    "file": "07_stantsiya.mp3"
+    "file": "07_stantsiya.mp3",
+    "status": "В работе"
   },
   {
     "title": "Глава 8. Дневник",
-    "file": "08_dnevnik.mp3"
+    "file": "08_dnevnik.mp3",
+    "status": "В работе"
   },
   {
     "title": "Глава 9. Фальшь",
-    "file": "09_falsh.mp3"
+    "file": "09_falsh.mp3",
+    "status": "В работе"
   },
   {
     "title": "Глава 10. Дно",
-    "file": "10_dno.mp3"
+    "file": "10_dno.mp3",
+    "status": "В работе"
   },
   {
     "title": "Глава 11. Берег",
-    "file": "11_bereg.mp3"
+    "file": "11_bereg.mp3",
+    "status": "В работе"
   },
   {
     "title": "Эпилог. Штиль",
-    "file": "12_epilog_shtil.mp3"
+    "file": "12_epilog_shtil.mp3",
+    "status": "В работе"
   }
 ]
